@@ -396,17 +396,21 @@ function mesesEnSem(m0,m1,anio){
 // Ley 27735 Art.3: regularidad = percibido en 3+ meses del semestre.
 // Si es regular, se SUMAN los montos de los 6 meses (los meses sin el concepto cuentan como 0)
 // y se divide entre 6 -> ese promedio se incorpora a la remuneracion computable.
+// m0 puede ser negativo para periodos que empiezan el año anterior
+// (ej. CTS mayo: nov-abr = m0 -2, m1 3).
 function analisisRegularidad(registro, anio, m0, m1, salarioFn) {
   const mesesConMonto=[];
   let totalRemun=0;
   const mesesSem=m1-m0+1; // siempre 6
   for(let m=m0;m<=m1;m++){
-    const key=`${anio}-${m}`;
+    const d=new Date(anio,m,1);
+    const y=d.getFullYear(), mm=d.getMonth();
+    const key=`${y}-${mm}`;
     const filas=registro.filter(r=>getMesKeyFromFecha(r.fecha)===key);
-    const sal=salarioFn(anio,m);
+    const sal=salarioFn(y,mm);
     let mesRemun=0;
     filas.forEach(r=>{ mesRemun+=calcRowBruto(r,sal).remun; });
-    if(mesRemun>0) mesesConMonto.push(m);
+    if(mesRemun>0) mesesConMonto.push(key);
     totalRemun+=mesRemun;
   }
   const esRegular=mesesConMonto.length>=3;
@@ -425,14 +429,26 @@ function calcGrat(anio,mes,salario,essaludPct,remuExtra) {
   const bon=r2(base*essaludPct);
   return {base,bon,total:r2(base+bon),meses,remuExtra};
 }
-function calcCTS(anio,salario,remuExtra) {
+// Base legal de la gratificacion efectivamente pagada en (anio, mes 6|11), con su
+// regularidad de variables del semestre. Excluye bon. ext. 9% y bonos por liberalidad.
+function gratPercibidaBase(anio,mes){
+  const m0=mes===6?0:6, m1=mes===6?5:11;
+  const reg=analisisRegularidad(registro,anio,m0,m1,(y,mm)=>getSHparaMes(y,mm).monto);
+  const sh=getSHparaMes(anio,mes);
+  const g=calcGrat(anio,mes,sh.monto,p(sh.essalud),reg.promedio);
+  return g?g.base:0;
+}
+function calcCTS(anio,salario,remuExtra,gratPercibida) {
   // CTS periodo mayo-octubre, deposito hasta 15 nov
+  // DS 001-97-TR Art.18: 1/6 de la gratificacion PERCIBIDA en el semestre (grati FP de julio, sin bon. ext. 9%)
   const meses=mesesEnSem(4,9,anio);
   if(!meses) return null;
-  const rc=r2((salario+remuExtra)+(salario+remuExtra)/6);
-  return {remuComp:rc,meses,total:r2(rc/12*meses),remuExtra,periodo:'may-oct'};
+  const grat=gratPercibida||0;
+  const sextoGrat=r2(grat/6);
+  const rc=r2((salario+remuExtra)+sextoGrat);
+  return {remuComp:rc,meses,total:r2(rc/12*meses),remuExtra,grat,sextoGrat,periodo:'may-oct'};
 }
-function calcCTSMayo(anio,salario,remuExtra) {
+function calcCTSMayo(anio,salario,remuExtra,gratPercibida) {
   // CTS periodo nov(anio-1) a abr(anio), deposito hasta 15 may del anio
   // Cuenta meses completos desde la fecha de ingreso dentro de ese periodo
   let meses = 0;
@@ -443,9 +459,11 @@ function calcCTSMayo(anio,salario,remuExtra) {
     else if(INGRESO.getFullYear()===y && INGRESO.getMonth()===m && INGRESO.getDate()===1) meses++;
   });
   if(!meses) return null;
-  const base = r2(salario+remuExtra);
-  const rc   = r2(base + base/6);
-  return {remuComp:rc, meses, total:r2(rc/12*meses), remuExtra, periodo:'nov-abr'};
+  // DS 001-97-TR Art.18: 1/6 de la gratificacion PERCIBIDA en el periodo (grati Navidad del año anterior, sin bon. ext. 9%)
+  const grat = gratPercibida||0;
+  const sextoGrat = r2(grat/6);
+  const rc   = r2(salario + remuExtra + sextoGrat);
+  return {remuComp:rc, meses, total:r2(rc/12*meses), remuExtra, grat, sextoGrat, periodo:'nov-abr'};
 }
 
 function vhBase(s){return r2(s/30/8);}
@@ -669,14 +687,11 @@ function recalcular(){
   const regFP      = analisisRegularidad(registro,anio,0,5,(y,m)=>getSHparaMes(y,m).monto);
   const regNav     = analisisRegularidad(registro,anio,6,11,(y,m)=>getSHparaMes(y,m).monto);
   const regCTS     = analisisRegularidad(registro,anio,4,9,(y,m)=>getSHparaMes(y,m).monto);
-  // CTS mayo: regularidad del periodo nov(año ant)-abr(año actual)
-  // Combinamos registros de ambos años para el análisis
-  const registroPeriodoCTSMayo = registro.filter(r => {
-    if(!r.fecha) return false;
-    const p=r.fecha.split('-'); const y=parseInt(p[0]),m=parseInt(p[1])-1;
-    return (y===anio-1 && m>=10) || (y===anio && m<=3);
-  });
-  const regCTSMayo = analisisRegularidad(registroPeriodoCTSMayo, anio, 0, 3, (y,mm)=>getSHparaMes(y,mm).monto);
+  // CTS mayo: regularidad del periodo nov(año ant)-abr(año actual) = 6 meses
+  const regCTSMayo = analisisRegularidad(registro, anio, -2, 3, (y,mm)=>getSHparaMes(y,mm).monto);
+  // Gratificaciones realmente percibidas (base legal, sin bon. ext. 9%) para el 1/6 de la CTS
+  const gratFPAnio   = gratPercibidaBase(anio,6);     // julio del año -> CTS nov
+  const gratNavPrev  = gratPercibidaBase(anio-1,11);  // dic del año anterior -> CTS may
 
   meses.forEach(m=>{
     const mesKey=`${anio}-${m}`;
@@ -697,8 +712,8 @@ function recalcular(){
 
     const gFP    = m===6  ? calcGrat(anio,6, sh.monto,p(sh.essalud),remuExtraFP)  : null;
     const gNav   = m===11 ? calcGrat(anio,11,sh.monto,p(sh.essalud),remuExtraNav) : null;
-    const ctsV   = m===10 ? calcCTS(anio,sh.monto,remuExtraCTS) : null;
-    const ctsMayoV = m===4 ? calcCTSMayo(anio,sh.monto,remuExtraCTSM) : null;
+    const ctsV   = m===10 ? calcCTS(anio,sh.monto,remuExtraCTS,gratFPAnio) : null;
+    const ctsMayoV = m===4 ? calcCTSMayo(anio,sh.monto,remuExtraCTSM,gratNavPrev) : null;
 
     const heQ1=heMap[mesKey]?heMap[mesKey].q1:0;
     const heQ2=heMap[mesKey]?heMap[mesKey].q2:0;
@@ -794,7 +809,7 @@ function recalcular(){
   // Grati FP real del año
   const gFPreal=calcGrat(anio,6,getSHparaMes(anio,6).monto,p(getSHparaMes(anio,6).essalud),regFP.promedio);
   const gNavReal=calcGrat(anio,11,getSHparaMes(anio,11).monto,p(getSHparaMes(anio,11).essalud),regNav.promedio);
-  const ctsReal=calcCTS(anio,getSHparaMes(anio,10).monto,regCTS.promedio);
+  const ctsReal=calcCTS(anio,getSHparaMes(anio,10).monto,regCTS.promedio,gFPreal?gFPreal.base:0);
 
   let rHTML=`<h3>Detalle de calculos — ${anio} (segun normas vigentes)</h3>`;
 
@@ -817,7 +832,8 @@ function recalcular(){
     rHTML+=`<div class="ref-item"><strong>CTS periodo mayo-octubre — deposito hasta 15/11 en cuenta CTS (DS 001-97-TR)</strong><br>
       <span class="f">Sueldo vigente oct = S/${fmt(sh10.monto)}</span><br>
       ${ctsReal.remuExtra>0?`<span class="f">+ Promedio del periodo de conceptos variables regulares (HE/feriados/asistencia/bonos) = S/${fmt(ctsReal.remuExtra)}</span><br>`:''}
-      <span class="f">Rem. computable = (S/${fmt(sh10.monto+(ctsReal.remuExtra||0))} + 1/6 grat.) = S/${fmt(ctsReal.remuComp)}</span><br>
+      <span class="f">+ 1/6 grat. julio percibida = S/${fmt(ctsReal.grat)} / 6 = S/${fmt(ctsReal.sextoGrat)} <span style="color:#888">(sin bon. ext. 9%; DS 001-97-TR Art.18)</span></span><br>
+      <span class="f">Rem. computable = S/${fmt(sh10.monto+(ctsReal.remuExtra||0))} + S/${fmt(ctsReal.sextoGrat)} = S/${fmt(ctsReal.remuComp)}</span><br>
       <span class="f">CTS = S/${fmt(ctsReal.remuComp)} / 12 x ${ctsReal.meses} meses trabajados = <strong>S/${fmt(ctsReal.total)}</strong></span><br>
       ${regCTS.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (suficiente con 3+). Suma del periodo S/${fmt(regCTS.totalRemun)} ÷ 6 → promedio S/${fmt(regCTS.promedio)}/mes incorporado a la base. DS 001-97-TR Art.9.</div>`
       :`<div class="ref-computable">Conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (se requieren 3+) — <strong>NO computan</strong> en CTS.</div>`}
