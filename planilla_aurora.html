@@ -734,9 +734,12 @@ function updateFilter(){
   let opts='<option value="ALL">Todos</option>';
   [2026,2027,2028].forEach(y=>getMeses(y).forEach(m=>{opts+=`<option value="${y}-${m}">${MESES_ES[m]} ${y}</option>`;}));
   sel.innerHTML=opts;
-  const keys=[...new Set(registro.map(r=>getMesKeyFromFecha(r.fecha)).filter(Boolean))].sort();
+  // Conserva el mes elegido; solo la primera vez (sin seleccion previa) va al ultimo mes con registros
+  if(prev && [...sel.options].some(o=>o.value===prev)){ sel.value=prev; return; }
+  const keys=[...new Set(registro.map(r=>getMesKeyFromFecha(r.fecha)).filter(Boolean))]
+    .sort((a,b)=>{const [ya,ma]=a.split('-').map(Number),[yb,mb]=b.split('-').map(Number);return ya-yb||ma-mb;});
   const latest=keys[keys.length-1];
-  sel.value=latest||prev||'2026-5';
+  sel.value=latest||'2026-5';
   if(!sel.value) sel.value='ALL';
 }
 
@@ -762,7 +765,12 @@ function delReg(id){user_acted=true;registro=registro.filter(r=>r.id!==id);updat
 function updReg(id,campo,valor){
   user_acted=true;
   const r=registro.find(r=>r.id===id);if(!r)return;
-  if(campo==='fecha') r.fecha=valor;
+  if(campo==='fecha'){
+    r.fecha=valor;
+    // si cambia de mes, el filtro lo sigue para que la fila no desaparezca de la vista
+    const nk=getMesKeyFromFecha(valor), sel=document.getElementById('reg-filter');
+    if(nk && sel.value!=='ALL' && [...sel.options].some(o=>o.value===nk)) sel.value=nk;
+  }
   else if(campo==='liberalidad') r.liberalidad=!!valor;
   else if(campo==='tarifa') r.tarifa=(valor===''||valor==null)?null:(parseFloat(valor)||0);
   else{let v=parseFloat(valor)||0;if(campo==='h25')v=Math.min(v,2);r[campo]=v;}
