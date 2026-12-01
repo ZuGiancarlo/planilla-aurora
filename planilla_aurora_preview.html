@@ -290,7 +290,7 @@ tr.vac-hl { background: #e8f5e9 !important; }
           <th>H1-H2<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">max 2h·+25%</span></th>
           <th>H3+<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">+35%</span></th>
           <th>H.noc.<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">10pm-6am</span></th>
-          <th style="background:#1d4f8f">S/ por hora<br><span style="opacity:.7;font-weight:400;font-size:0.58rem">vacio = vigente</span></th>
+          <th style="background:#1d4f8f">S/ por hora<br><span style="opacity:.7;font-weight:400;font-size:0.58rem">azul &gt; legal · rojo &lt; legal</span></th>
           <th>Dias fer.<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">+200%</span></th>
           <th>Monto bono<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">asist./puntual</span></th>
           <th>Liberalidad?<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">sin AFP/EsSalud</span></th>
@@ -309,7 +309,7 @@ tr.vac-hl { background: #e8f5e9 !important; }
           <th>Mes</th><th>Sueldo</th>
           <th>Q1 bruto</th><th>Q2 bruto</th><th>Total bruto</th>
           <th>AFP s/HE</th><th>Neto Q1</th><th>Neto Q2</th><th>Neto total</th>
-          <th>Regular?</th>
+          <th>Regular? <span style="opacity:.6;font-weight:400;font-size:0.58rem">por concepto, meses del semestre (verde = computa)</span></th>
         </tr></thead>
         <tbody id="res-body"></tbody>
         <tfoot id="res-foot"></tfoot>
@@ -318,7 +318,7 @@ tr.vac-hl { background: #e8f5e9 !important; }
     <div class="legal-note">
       <strong>Marco legal:</strong>
       D.Leg. 854: H1-H2 +25% (max 2h), H3+ +35%. Horario nocturno 10pm-6am: +35% adicional sobre base, acumulable.
-      &nbsp;·&nbsp; <strong>Tarifa pactada:</strong> cada hora extra se paga a la tarifa pactada (historial de sueldos) o a la indicada en la fila; si fuera menor al calculo legal, se paga el legal. Todo el monto es remunerativo (AFP, EsSalud, regularidad).
+      &nbsp;·&nbsp; <strong>Tarifa pactada:</strong> cada hora extra se paga a la tarifa indicada en su fila (por defecto la tarifa pactada); si fuera menor al calculo legal, se paga el legal. Todo el monto es remunerativo (AFP, EsSalud, regularidad).
       &nbsp;·&nbsp; D.Leg. 713 Art.9: feriado sin descanso sustitutorio = +200% (2 dias adicionales al sueldo base).
       &nbsp;·&nbsp; Ley 31047 + DS 005-2021-TR: Aurora tiene los mismos derechos que cualquier trabajador del regimen privado.
       &nbsp;·&nbsp; <strong>Regularidad (Ley 27735 / DS 001-97-TR):</strong> HE y adicionales voluntarios computan en grati/CTS solo si se perciben en 3 o mas meses del semestre/periodo. De lo contrario se excluyen de la base computable.
@@ -382,8 +382,8 @@ function getMeses(anio) { return anio===2026?[5,6,7,8,9,10,11]:[0,1,2,3,4,5,6,7,
 
 // ── Historial de sueldos ──────────────────────────────────────────────────────
 // Valor inicial — solo se usa si loadData() no encuentra nada en la Sheet
-let SH = [{id:1, desde:'2026-06-01', monto:1400, tarifaHE:10, afpNombre:'AFP Integra', aporte:10.00, flujo:0.00, seguro:1.37, essalud:9.00}];
-const TARIFA_HE_DEFAULT = 10; // S/ por hora pactada desde el inicio del contrato
+let SH = [{id:1, desde:'2026-06-01', monto:1400, afpNombre:'AFP Integra', aporte:10.00, flujo:0.00, seguro:1.37, essalud:9.00}];
+let tarifaHEdef = 10; // S/ por hora pactada por defecto (se precarga en cada fila nueva de HE)
 let SH_loaded = false;    // true cuando loadData() completó
 let user_acted = false;   // true solo cuando el usuario hizo un cambio manual
 let SHid = 2;
@@ -399,7 +399,7 @@ function getSHactual() {
 function addSH() {
   user_acted = true;
   const last=getSHactual();
-  SH.push({id:SHid++,desde:'2027-01-01',monto:last.monto,tarifaHE:last.tarifaHE,afpNombre:last.afpNombre,aporte:last.aporte,flujo:last.flujo,seguro:last.seguro,essalud:last.essalud});
+  SH.push({id:SHid++,desde:'2027-01-01',monto:last.monto,afpNombre:last.afpNombre,aporte:last.aporte,flujo:last.flujo,seguro:last.seguro,essalud:last.essalud});
   renderSH(); recalcular();
 }
 function delSH(id) { user_acted=true; if(SH.length<=1){alert('Debe haber al menos un tramo.');return;} SH=SH.filter(s=>s.id!==id); renderSH(); recalcular(); }
@@ -430,7 +430,6 @@ function renderSH() {
     div.innerHTML=`
       <div class="sh-field"><label>Desde</label><input class="wide" type="date" value="${s.desde}" onchange="updSH(${s.id},'desde',this.value)"></div>
       <div class="sh-field"><label>Sueldo S/.</label><input type="number" value="${s.monto}" min="1025" step="50" onchange="updSH(${s.id},'monto',this.value)"></div>
-      <div class="sh-field"><label>Tarifa HE S/./h</label><input type="number" value="${tarifaDe(s)}" min="0" step="0.5" onchange="updSH(${s.id},'tarifaHE',this.value)" title="Tarifa pactada por hora extra (nunca se paga menos que el calculo legal)"></div>
       <div class="sh-divider"></div>
       <div class="sh-field"><label>AFP</label><select onchange="updSH(${s.id},'afpNombre',this.value)">${afpOpts}</select></div>
       <div class="sh-field"><label>Aporte %</label><input type="number" value="${s.aporte}" min="0" max="20" step="0.01" onchange="updSH(${s.id},'aporte',this.value)"></div>
@@ -462,25 +461,34 @@ function mesesEnSem(m0,m1,anio){
 // y se divide entre 6 -> ese promedio se incorpora a la remuneracion computable.
 // m0 puede ser negativo para periodos que empiezan el año anterior
 // (ej. CTS mayo: nov-abr = m0 -2, m1 3).
+// Regularidad POR CONCEPTO (HE, feriados, asistencia, bono remunerativo): cada concepto
+// es regular si se percibio en 3+ meses del periodo; solo los regulares se promedian (suma/6).
+const CONCEPTOS={HE:'HE',FER:'Feriados',ASIS:'Asist.',BONO:'Bonos'};
+function tipoKeyDe(r){return r.tipo==='HE'?'HE':r.tipo==='FERIADO'?'FER':r.tipo==='ASISTENCIA'?'ASIS':'BONO';}
 function analisisRegularidad(registro, anio, m0, m1, salarioFn) {
-  const mesesConMonto=[];
-  let totalRemun=0;
   const mesesSem=m1-m0+1; // siempre 6
+  const por={}; Object.keys(CONCEPTOS).forEach(k=>por[k]={meses:0,total:0,regular:false,promedio:0});
   for(let m=m0;m<=m1;m++){
     const d=new Date(anio,m,1);
     const y=d.getFullYear(), mm=d.getMonth();
     const key=`${y}-${mm}`;
-    const filas=registro.filter(r=>getMesKeyFromFecha(r.fecha)===key);
     const sal=salarioFn(y,mm);
-    let mesRemun=0;
-    filas.forEach(r=>{ mesRemun+=calcRowBruto(r,sal).remun; });
-    if(mesRemun>0) mesesConMonto.push(key);
-    totalRemun+=mesRemun;
+    const mes={};
+    registro.filter(r=>getMesKeyFromFecha(r.fecha)===key).forEach(r=>{const k=tipoKeyDe(r);mes[k]=(mes[k]||0)+calcRowBruto(r,sal).remun;});
+    Object.entries(mes).forEach(([k,v])=>{if(v>0){por[k].meses++;por[k].total=r2(por[k].total+v);}});
   }
-  const esRegular=mesesConMonto.length>=3;
-  // Si es regular: promedio = suma de TODO el semestre (incl. meses en 0) / 6
-  const promedio=esRegular?r2(totalRemun/mesesSem):0;
-  return {esRegular,promedio,mesesConMonto:mesesConMonto.length,totalRemun:r2(totalRemun)};
+  let promedio=0,totalRemun=0,esRegular=false,maxMeses=0;
+  Object.values(por).forEach(c=>{maxMeses=Math.max(maxMeses,c.meses);if(c.meses>=3){c.regular=true;c.promedio=r2(c.total/mesesSem);promedio=r2(promedio+c.promedio);totalRemun=r2(totalRemun+c.total);esRegular=true;}});
+  return {esRegular,promedio,mesesConMonto:maxMeses,totalRemun,por};
+}
+// Texto: "Asist. 6/6 (computa) · HE 1/6 (no)"
+function regDet(reg){
+  const t=Object.entries(reg.por).filter(([k,c])=>c.meses>0).map(([k,c])=>`${CONCEPTOS[k]} ${c.meses}/6 ${c.regular?'(computa)':'(no)'}`);
+  return t.length?t.join(' · '):'sin conceptos variables';
+}
+function regDetHTML(reg){
+  const t=Object.entries(reg.por).filter(([k,c])=>c.meses>0).map(([k,c])=>`<span style="white-space:nowrap;color:${c.regular?'#1a6b3a':'#888'};font-weight:${c.regular?700:400}">${CONCEPTOS[k]} ${c.meses}/6</span>`);
+  return t.length?t.join(' · '):'<span style="color:#bbb">—</span>';
 }
 
 function calcGrat(anio,mes,salario,essaludPct,remuExtra) {
@@ -531,13 +539,7 @@ function calcCTSMayo(anio,salario,remuExtra,gratPercibida) {
 }
 
 function vhBase(s){return r2(s/30/8);}
-function tarifaDe(sh){return (sh&&sh.tarifaHE!=null&&sh.tarifaHE!=='')?Number(sh.tarifaHE):TARIFA_HE_DEFAULT;}
-// Tarifa pactada vigente para una fecha 'YYYY-MM-DD'
-function tarifaVigente(fecha){
-  if(!fecha) return tarifaDe(getSHactual());
-  const p=fecha.split('-');
-  return tarifaDe(getSHparaMes(parseInt(p[0]),parseInt(p[1])-1));
-}
+function setTarifaDef(v){user_acted=true;tarifaHEdef=parseFloat(v)||0;recalcular();}
 // Calcula el bruto de una fila del registro, separando lo "remunerativo" (afecto AFP/EsSalud)
 // de lo "liberalidad" (excluido de todo).
 // row.tipo: 'HE' | 'FERIADO' | 'ASISTENCIA' | 'BONO'
@@ -553,7 +555,7 @@ function calcRowBruto(row,sal){
   if(row.tipo==='HE'){
     legal=r2(r2(vh*1.25*(row.h25||0))+r2(vh*1.35*(row.h35||0))+r2(vh*1.35*(row.hnoc||0)));
     const horas=(row.h25||0)+(row.h35||0)+(row.hnoc||0);
-    tarifa=(row.tarifa!=null&&row.tarifa!=='')?Number(row.tarifa):tarifaVigente(row.fecha);
+    tarifa=(row.tarifa!=null&&row.tarifa!=='')?Number(row.tarifa):tarifaHEdef;
     pactado=r2(tarifa*horas);
     bajoLegal=horas>0&&pactado<legal;
     remun=Math.max(legal,pactado);
@@ -612,7 +614,7 @@ function calcVac(){
     // dias por mes (para la boleta)
     const porMes={};
     for(let d=parseD(v.inicio);d<=parseD(v.fin);d.setDate(d.getDate()+1)){const k=`${d.getFullYear()}-${d.getMonth()}`;porMes[k]=(porMes[k]||0)+1;}
-    return {...v,dias,imp,promedio,mesesReg:reg.mesesConMonto,adicional,estado,porMes,mesPago:`${di.getFullYear()}-${di.getMonth()}`,qPago:getQ(v.inicio)};
+    return {...v,dias,imp,promedio,mesesReg:reg.mesesConMonto,regTxt:regDetHTML(reg),adicional,estado,porMes,mesPago:`${di.getFullYear()}-${di.getMonth()}`,qPago:getQ(v.inicio)};
   });
 }
 // Pago adicional de vacaciones por mes y quincena (remunerativo)
@@ -708,7 +710,7 @@ function renderVac(){
       <td class="left"><input class="ri dt" type="date" value="${v.fin}" onchange="updVac(${v.id},'fin',this.value)"></td>
       <td style="font-weight:700">${v.dias}</td>
       <td class="left">${imp}<div style="font-size:0.6rem;color:#999">gozados ${ult?ult.acum:0} · saldo ${ult?ult.saldo:VAC_DIAS}</div></td>
-      <td>S/ ${fmt(v.promedio)}<div style="font-size:0.6rem;color:#999">${v.mesesReg} de 6 meses con variables${v.promedio>0?'':' (min. 3)'}</div></td>
+      <td>S/ ${fmt(v.promedio)}<div style="font-size:0.6rem;color:#999">${v.regTxt} <span style="color:#bbb">(min. 3/6)</span></div></td>
       <td style="font-weight:700">S/ ${fmt(v.adicional)}${v.adicional>0?`<div style="font-size:0.6rem;color:#999">boleta ${MESES_ES[parseInt(v.mesPago.split('-')[1])].toLowerCase()} · ${v.qPago}</div>`:''}</td>
       <td><span style="font-size:0.68rem;font-weight:700;color:${estCol}">${v.estado}</span></td>
       <td><button class="del-btn" onclick="delVac(${v.id})" title="Borrar registro">✕</button></td>
@@ -748,7 +750,8 @@ function addReg(tipo){
     h25:tipo==='HE'?1:0,h35:0,hnoc:0,
     dias:tipo==='FERIADO'?1:0,
     monto:(tipo==='ASISTENCIA'||tipo==='BONO')?100:0,
-    liberalidad:tipo==='BONO'?true:false
+    liberalidad:tipo==='BONO'?true:false,
+    tarifa:tipo==='HE'?tarifaHEdef:null
   });
   updateFilter();
   const nk=getMesKeyFromFecha(df);
@@ -797,11 +800,11 @@ function renderRegistro(){
       <td><input class="ri hrs" type="number" min="0" max="${isHE?2:0}" step="0.5" value="${r.h25||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'h25',this.value)"></td>
       <td><input class="ri hrs" type="number" min="0" step="0.5" value="${r.h35||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'h35',this.value)"></td>
       <td><input class="ri hrs" type="number" min="0" step="0.5" value="${r.hnoc||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'hnoc',this.value)"></td>
-      <td>${isHE?`<input class="ri add" type="number" min="0" step="0.5" value="${tieneTarifaFila?r.tarifa:''}" placeholder="${fmt(tarifa)}" style="${bajoLegal?'border-color:#c62828;background:#ffebee;color:#c62828':tieneTarifaFila?'border-color:#1d4f8f;background:#e8f0fb;font-weight:700':''}" onchange="updReg(${r.id},'tarifa',this.value)" title="Vacio = tarifa pactada vigente (S/ ${fmt(tarifaVigente(r.fecha))})"><div style="font-size:0.58rem;color:${bajoLegal?'#c62828':tieneTarifaFila?'#1d4f8f':'#aaa'}">${bajoLegal?'bajo el legal':tieneTarifaFila?'ese dia':'vigente'}</div>`:`<input class="ri add" type="number" value="" ${dis}>`}</td>
+      <td>${isHE?`<input class="ri add" type="number" min="0" step="0.5" value="${tieneTarifaFila?r.tarifa:''}" placeholder="${fmt(tarifa)}" style="${bajoLegal?'border-color:#c62828;background:#ffebee;color:#c62828;font-weight:700':(remun>legal?'border-color:#1d4f8f;background:#e8f0fb;color:#123a6b;font-weight:700':'')}" onchange="updReg(${r.id},'tarifa',this.value)" title="${bajoLegal?'Tarifa bajo el minimo legal: se paga el legal (S/ '+fmt(legal)+')':'S/ '+fmt(tarifa)+' x hora · minimo legal S/ '+fmt(legal)}">`:`<input class="ri add" type="number" value="" ${dis}>`}</td>
       <td><input class="ri hrs" type="number" min="0" step="1" value="${r.dias||0}" ${!isFer?dis:''} onchange="updReg(${r.id},'dias',this.value)"></td>
       <td><input class="ri add" type="number" min="0" step="1" value="${r.monto||0}" ${(!isAsis&&!isBono)?dis:''} onchange="updReg(${r.id},'monto',this.value)"></td>
       <td>${isBono?`<input type="checkbox" class="lib-toggle" ${r.liberalidad?'checked':''} onchange="updReg(${r.id},'liberalidad',this.checked)" title="Si esta marcado: NO AFP, NO EsSalud, NO computa grati/CTS">`:'<span style="color:#ddd">—</span>'}</td>
-      <td style="font-weight:700">S/ ${fmt(remun)}${isHE&&remun>0?`<div style="font-size:0.58rem;font-weight:400;color:${bajoLegal?'#c62828':'#aaa'}">${bajoLegal?'se paga el minimo legal':'(min. legal '+fmt(legal)+')'}</div>`:''}</td>
+      <td style="font-weight:700;${bajoLegal?'color:#c62828':''}" title="${isHE?(bajoLegal?'Se paga el minimo legal':'Minimo legal S/ '+fmt(legal)):''}">S/ ${fmt(remun)}</td>
       <td style="font-weight:800;color:#1a1a2e">S/ ${fmt(total)}${liber>0?` <span style="font-size:0.6rem;color:#aaa">(${fmt(liber)} liber.)</span>`:''}</td>
       <td><span class="qb ${q.toLowerCase()}">${q}</span></td>
       <td><button class="del-btn" onclick="delReg(${r.id})">✕</button></td>
@@ -845,7 +848,7 @@ function renderHERates(sal){
     ['Nocturna (+35%)',fmt(r2(vh*1.35)),'10pm-6am, acum.'],
     ['Feriado (+200%)',fmt(r2(sal/30*2)),'2 dias adicionales'],
   ].map(([l,v,s])=>`<div class="he-rate-pill"><div class="lbl">${l}</div><div class="val">S/ ${v}</div><div class="sub">${s}</div></div>`).join('')
-  +(()=>{const sh=getSHactual();const d=sh.desde.split('-');return `<div class="he-rate-pill" style="background:#e8f0fb;border-color:#90b4e6"><div class="lbl" style="color:#1d4f8f">Pactada por hora</div><div class="val" style="color:#123a6b">S/ ${fmt(tarifaDe(sh))}</div><div class="sub" style="color:#1d4f8f">desde ${d[2]}/${d[1]}/${d[0]} · min. legal</div></div>`;})();
+  +`<div class="he-rate-pill" style="background:#e8f0fb;border-color:#90b4e6"><div class="lbl" style="color:#1d4f8f">Tarifa pactada por defecto</div><div class="val" style="color:#123a6b">S/ <input type="number" min="0" step="0.5" value="${tarifaHEdef}" onchange="setTarifaDef(this.value)" style="width:62px;font:inherit;color:inherit;border:1px solid #90b4e6;border-radius:5px;padding:0 4px;background:#fff"></div><div class="sub" style="color:#1d4f8f">por hora · se precarga en cada fila nueva</div></div>`;
 }
 
 function renderResumenHE(anio,heMap){
@@ -869,7 +872,7 @@ function renderResumenHE(anio,heMap){
       const afpHE=r2((q1leg+q2leg)*afpT);
       const nq1=r2(d.q1-r2(q1leg*afpT)),nq2=r2(d.q2-r2(q2leg*afpT)),neto=r2(nq1+nq2);
       tQ1+=d.q1;tQ2+=d.q2;tB+=bruto;tA+=afpHE;tN1+=nq1;tN2+=nq2;tN+=neto;
-      const regLabel=reg.esRegular?'<span style="color:#1a6b3a;font-weight:700">Si (computa)</span>':'<span style="color:#888">No</span>';
+      const regLabel=regDetHTML(reg);
       tr.innerHTML=`<td>${MESES_ES[m]}</td><td>S/ ${fmt(sh.monto)}</td><td>S/ ${fmt(d.q1)}</td><td>S/ ${fmt(d.q2)}</td><td style="font-weight:700">S/ ${fmt(bruto)}</td><td style="color:#c0392b">S/ ${fmt(afpHE)}</td><td style="color:#1a6b3a">S/ ${fmt(nq1)}</td><td style="color:#1a6b3a">S/ ${fmt(nq2)}</td><td style="font-weight:800;color:#1a1a2e">S/ ${fmt(neto)}</td><td>${regLabel}</td>`;
     }
     tbody.appendChild(tr);
@@ -1056,8 +1059,8 @@ function recalcular(){
       <span class="f">Base = S/${fmt(r2(sh6.monto+(gFPreal.remuExtra||0)))} x ${gFPreal.meses}/6 meses trabajados = S/${fmt(gFPreal.base)}</span><br>
       <span class="f">Bon. ext. EsSalud = S/${fmt(gFPreal.base)} x ${(p(sh6.essalud)*100).toFixed(1)}% = S/${fmt(gFPreal.bon)}</span><br>
       <span class="f">Total grat. = S/${fmt(gFPreal.base)} + S/${fmt(gFPreal.bon)} = <strong>S/${fmt(gFPreal.total)}</strong></span><br>
-      ${regFP.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida (Ley 27735 Art.3):</strong> conceptos variables remunerativos (HE/feriados/asistencia/bonos no-liberalidad) percibidos en <strong>${regFP.mesesConMonto} de 6 meses</strong> del semestre ene-jun (suficiente con 3+). Se suman los montos de TODO el semestre (incl. meses en S/0) = S/${fmt(regFP.totalRemun)}, y se dividen entre 6 → promedio S/${fmt(regFP.promedio)}/mes, incorporado a la base.</div>`
-      :`<div class="ref-computable">Conceptos variables remunerativos presentes en <strong>${regFP.mesesConMonto} de 6 meses</strong> del semestre ene-jun (se requieren 3+) — <strong>NO computan</strong> en la base de gratificacion. Ley 27735 Art.3.</div>`}
+      ${regFP.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida (Ley 27735 Art.3):</strong> conceptos variables remunerativos (HE/feriados/asistencia/bonos no-liberalidad) percibidos en <strong>${regDet(regFP)}</strong> (meses con monto de 6) del semestre ene-jun (suficiente con 3+). Se suman los montos de TODO el semestre (incl. meses en S/0) = S/${fmt(regFP.totalRemun)}, y se dividen entre 6 → promedio S/${fmt(regFP.promedio)}/mes, incorporado a la base.</div>`
+      :`<div class="ref-computable">Conceptos variables remunerativos presentes en <strong>${regDet(regFP)}</strong> (meses con monto de 6) del semestre ene-jun (se requieren 3+) — <strong>NO computan</strong> en la base de gratificacion. Ley 27735 Art.3.</div>`}
       <span class="nota-ley">No sujeta a AFP ni EsSalud. La bon. ext. reemplaza el aporte EsSalud del empleador ese mes.</span></div>`;
   }
 
@@ -1069,8 +1072,8 @@ function recalcular(){
       <span class="f">+ 1/6 grat. julio percibida = S/${fmt(ctsReal.grat)} / 6 = S/${fmt(ctsReal.sextoGrat)} <span style="color:#888">(sin bon. ext. 9%; DS 001-97-TR Art.18)</span></span><br>
       <span class="f">Rem. computable = S/${fmt(sh10.monto+(ctsReal.remuExtra||0))} + S/${fmt(ctsReal.sextoGrat)} = S/${fmt(ctsReal.remuComp)}</span><br>
       <span class="f">CTS = S/${fmt(ctsReal.remuComp)} / 12 x ${ctsReal.meses} meses trabajados = <strong>S/${fmt(ctsReal.total)}</strong></span><br>
-      ${regCTS.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (suficiente con 3+). Suma del periodo S/${fmt(regCTS.totalRemun)} ÷ 6 → promedio S/${fmt(regCTS.promedio)}/mes incorporado a la base. DS 001-97-TR Art.9.</div>`
-      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (se requieren 3+) — <strong>NO computan</strong> en CTS.</div>`}
+      ${regCTS.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regDet(regCTS)}</strong> (meses con monto de 6) may-oct (suficiente con 3+). Suma del periodo S/${fmt(regCTS.totalRemun)} ÷ 6 → promedio S/${fmt(regCTS.promedio)}/mes incorporado a la base. DS 001-97-TR Art.9.</div>`
+      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regDet(regCTS)}</strong> (meses con monto de 6) may-oct (se requieren 3+) — <strong>NO computan</strong> en CTS.</div>`}
       <span class="nota-ley">Depositar en cuenta CTS de Aurora (no BCP). No sujeta a AFP ni EsSalud.</span></div>`;
   }
 
@@ -1082,8 +1085,8 @@ function recalcular(){
       <span class="f">Base = S/${fmt(r2(sh11.monto+(gNavReal.remuExtra||0)))} x ${gNavReal.meses}/6 meses trabajados = S/${fmt(gNavReal.base)}</span><br>
       <span class="f">Bon. ext. EsSalud = S/${fmt(gNavReal.base)} x ${(p(sh11.essalud)*100).toFixed(1)}% = S/${fmt(gNavReal.bon)}</span><br>
       <span class="f">Total grat. = S/${fmt(gNavReal.base)} + S/${fmt(gNavReal.bon)} = <strong>S/${fmt(gNavReal.total)}</strong></span>
-      ${regNav.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regNav.mesesConMonto} de 6 meses</strong> jul-dic (suficiente con 3+). Suma S/${fmt(regNav.totalRemun)} ÷ 6 → promedio S/${fmt(regNav.promedio)}/mes incorporado a la base.</div>`
-      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regNav.mesesConMonto} de 6 meses</strong> jul-dic (se requieren 3+) — <strong>NO computan</strong> en grati Navidad.</div>`}
+      ${regNav.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regDet(regNav)}</strong> (meses con monto de 6) jul-dic (suficiente con 3+). Suma S/${fmt(regNav.totalRemun)} ÷ 6 → promedio S/${fmt(regNav.promedio)}/mes incorporado a la base.</div>`
+      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regDet(regNav)}</strong> (meses con monto de 6) jul-dic (se requieren 3+) — <strong>NO computan</strong> en grati Navidad.</div>`}
       </div>`;
   }
 
@@ -1232,7 +1235,7 @@ function saveData(){ const ind0=document.getElementById('save-indicator'); if(in
   if(ind) ind.textContent='Guardando...';
   saveTimeout=setTimeout(()=>{
     try{
-      const payload = JSON.stringify({ SH, SHid, registro, regId, estadoPagos, vac, vacId });
+      const payload = JSON.stringify({ SH, SHid, registro, regId, estadoPagos, vac, vacId, tarifaHEdef });
       const url = API_URL + '?action=save&data=' + encodeURIComponent(payload) + '&_=' + Date.now();
       const s=document.createElement('script');
       s.src=url;
@@ -1259,6 +1262,7 @@ async function loadData(){
     if(data.estadoPagos) estadoPagos = data.estadoPagos;
     if(data.vac) vac = data.vac;
     if(data.vacId) vacId = data.vacId;
+    if(data.tarifaHEdef!=null) tarifaHEdef = data.tarifaHEdef;
     SH_loaded = true; // datos reales de la Sheet cargados correctamente
     if(ind){ ind.textContent='Datos cargados ✓'; setTimeout(()=>{if(ind.textContent==='Datos cargados ✓')ind.textContent='';},1500); }
   }catch(e){
