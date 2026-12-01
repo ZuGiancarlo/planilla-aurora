@@ -183,6 +183,28 @@ table.res-tbl tfoot td:first-child { text-align: left; }
 
 .legal-note { font-size: 0.66rem; color: #999; margin-top: 14px; border-top: 1px solid #eee; padding-top: 9px; line-height: 1.85; }
 .legal-note strong { color: #666; }
+
+/* Vacaciones */
+.vac-hint { font-size: 0.74rem; color: #555; background: #fff; border: 1px dashed #ccc; border-radius: 7px; padding: 7px 11px; margin-bottom: 10px; }
+.vac-hint.active { border-color: #2e7d32; color: #1b5e20; background: #f1f8e9; }
+.vac-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.68rem; color: #777; margin-bottom: 12px; }
+.vac-legend .vl { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.vl.we, .vday.we { background: #e9e9ee; }
+.vl.fe, .vday.fe { background: #fde0e3; color: #c62828; }
+.vl.vc, .vday.vc { background: #2e7d32; color: #fff; }
+.vl.sel, .vday.sel { background: #ffb300; color: #fff; }
+.vac-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.vmes { background: #fff; border: 1px solid #e2e2ec; border-radius: 8px; overflow: hidden; }
+.vmes-h { background: #7b1f1f; color: #fff; text-align: center; font-size: 0.78rem; font-weight: 700; padding: 6px; }
+.vmes-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 6px; }
+.vdow { font-size: 0.6rem; color: #999; text-align: center; font-weight: 700; padding: 2px 0; }
+.vday { font-size: 0.72rem; text-align: center; padding: 6px 0; border-radius: 4px; cursor: pointer; user-select: none; }
+.vday:hover { outline: 2px solid #1a1a2e; }
+.vday.vc.fe { box-shadow: inset 0 -3px 0 #ef9a9a; }
+.vday.out { cursor: default; color: #ccc; }
+.vday.out:hover { outline: none; }
+tr.vac-hl { background: #e8f5e9 !important; }
+@media (max-width: 900px) { .vac-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 </style>
 </head>
 <body>
@@ -199,6 +221,7 @@ table.res-tbl tfoot td:first-child { text-align: left; }
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('planilla',this)">Planilla mensual</button>
     <button class="tab-btn" onclick="switchTab('he',this)">Horas extras y feriados</button>
+    <button class="tab-btn" onclick="switchTab('vac',this)">Vacaciones</button>
   </div>
 
   <!-- ══ PLANILLA ══ -->
@@ -267,6 +290,7 @@ table.res-tbl tfoot td:first-child { text-align: left; }
           <th>H1-H2<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">max 2h·+25%</span></th>
           <th>H3+<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">+35%</span></th>
           <th>H.noc.<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">10pm-6am</span></th>
+          <th style="background:#1d4f8f">S/ por hora<br><span style="opacity:.7;font-weight:400;font-size:0.58rem">azul &gt; legal · rojo &lt; legal</span></th>
           <th>Dias fer.<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">+200%</span></th>
           <th>Monto bono<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">asist./puntual</span></th>
           <th>Liberalidad?<br><span style="opacity:.6;font-weight:400;font-size:0.58rem">sin AFP/EsSalud</span></th>
@@ -285,7 +309,7 @@ table.res-tbl tfoot td:first-child { text-align: left; }
           <th>Mes</th><th>Sueldo</th>
           <th>Q1 bruto</th><th>Q2 bruto</th><th>Total bruto</th>
           <th>AFP s/HE</th><th>Neto Q1</th><th>Neto Q2</th><th>Neto total</th>
-          <th>Regular?</th>
+          <th>Regular?<br><span style="opacity:.6;font-weight:400;font-size:0.55rem">verde = computa</span></th>
         </tr></thead>
         <tbody id="res-body"></tbody>
         <tfoot id="res-foot"></tfoot>
@@ -294,9 +318,47 @@ table.res-tbl tfoot td:first-child { text-align: left; }
     <div class="legal-note">
       <strong>Marco legal:</strong>
       D.Leg. 854: H1-H2 +25% (max 2h), H3+ +35%. Horario nocturno 10pm-6am: +35% adicional sobre base, acumulable.
+      &nbsp;·&nbsp; <strong>Tarifa pactada:</strong> cada hora extra se paga a la tarifa indicada en su fila (por defecto la tarifa pactada); si fuera menor al calculo legal, se paga el legal. Todo el monto es remunerativo (AFP, EsSalud, regularidad).
       &nbsp;·&nbsp; D.Leg. 713 Art.9: feriado sin descanso sustitutorio = +200% (2 dias adicionales al sueldo base).
       &nbsp;·&nbsp; Ley 31047 + DS 005-2021-TR: Aurora tiene los mismos derechos que cualquier trabajador del regimen privado.
       &nbsp;·&nbsp; <strong>Regularidad (Ley 27735 / DS 001-97-TR):</strong> HE y adicionales voluntarios computan en grati/CTS solo si se perciben en 3 o mas meses del semestre/periodo. De lo contrario se excluyen de la base computable.
+    </div>
+  </div>
+
+  <!-- ══ VACACIONES ══ -->
+  <div id="tab-vac" class="tab-panel">
+    <div class="reg-box">
+      <div class="reg-box-hdr">
+        <h3>Calendario de vacaciones</h3>
+        <div class="reg-filter">
+          <span class="filter-lbl">Periodo:</span>
+          <select class="filter-sel" id="vac-per" onchange="renderVac()"></select>
+        </div>
+      </div>
+      <div class="vac-hint" id="vac-hint">Haz clic en el dia de inicio y luego en el dia de fin para registrar vacaciones.</div>
+      <div class="vac-legend">
+        <span><i class="vl we"></i>Fin de semana</span><span><i class="vl fe"></i>Feriado</span>
+        <span><i class="vl vc"></i>Vacaciones de Aurora</span><span><i class="vl sel"></i>Inicio seleccionado</span>
+      </div>
+      <div class="vac-grid" id="vac-cal"></div>
+    </div>
+    <div class="reg-box">
+      <div class="reg-box-hdr"><h3>Registro de vacaciones</h3></div>
+      <div class="summary-row" id="vac-pills" style="margin-bottom:12px"></div>
+      <table class="reg-tbl">
+        <thead><tr>
+          <th class="left">Inicio</th><th class="left">Fin</th><th>Dias</th><th class="left">Imputado a</th>
+          <th style="background:#1d4f8f">Prom. variables<br><span style="opacity:.7;font-weight:400;font-size:0.58rem">6 meses previos</span></th>
+          <th style="background:#1d4f8f">Pago adicional<br><span style="opacity:.7;font-weight:400;font-size:0.58rem">prom. x dias / 30</span></th>
+          <th>Estado</th><th></th>
+        </tr></thead>
+        <tbody id="vac-body"></tbody>
+      </table>
+    </div>
+    <div class="legal-note">
+      <strong>Marco legal:</strong> Ley 31047 Art.10 y D.Leg. 713: 30 dias calendario de descanso por cada año completo de servicios (record). Las vacaciones tomadas antes de cumplir el año se registran como <strong>adelanto</strong> a cuenta del periodo en curso. Los feriados y domingos dentro del descanso cuentan como dias de vacaciones.
+      &nbsp;·&nbsp; <strong>Remuneracion vacacional (DS 012-92-TR Art.16):</strong> equivale a la remuneracion computable de la CTS; si en los 6 meses previos a la salida hubo conceptos variables remunerativos (HE, bonos) en 3 o mas meses, su promedio se paga en proporcion a los dias (promedio x dias / 30), antes del inicio del descanso. Es remunerativa: afecta AFP y EsSalud.
+      &nbsp;·&nbsp; Fraccionamiento (D.Leg. 1405): tramos de al menos 7 dias, con acuerdo escrito.
     </div>
   </div>
 </div>
@@ -321,6 +383,7 @@ function getMeses(anio) { return anio===2026?[5,6,7,8,9,10,11]:[0,1,2,3,4,5,6,7,
 // ── Historial de sueldos ──────────────────────────────────────────────────────
 // Valor inicial — solo se usa si loadData() no encuentra nada en la Sheet
 let SH = [{id:1, desde:'2026-06-01', monto:1400, afpNombre:'AFP Integra', aporte:10.00, flujo:0.00, seguro:1.37, essalud:9.00}];
+let tarifaHEdef = 10; // S/ por hora pactada por defecto (se precarga en cada fila nueva de HE)
 let SH_loaded = false;    // true cuando loadData() completó
 let user_acted = false;   // true solo cuando el usuario hizo un cambio manual
 let SHid = 2;
@@ -398,25 +461,34 @@ function mesesEnSem(m0,m1,anio){
 // y se divide entre 6 -> ese promedio se incorpora a la remuneracion computable.
 // m0 puede ser negativo para periodos que empiezan el año anterior
 // (ej. CTS mayo: nov-abr = m0 -2, m1 3).
+// Regularidad POR CONCEPTO (HE, feriados, asistencia, bono remunerativo): cada concepto
+// es regular si se percibio en 3+ meses del periodo; solo los regulares se promedian (suma/6).
+const CONCEPTOS={HE:'HE',FER:'Feriados',ASIS:'Asist.',BONO:'Bonos'};
+function tipoKeyDe(r){return r.tipo==='HE'?'HE':r.tipo==='FERIADO'?'FER':r.tipo==='ASISTENCIA'?'ASIS':'BONO';}
 function analisisRegularidad(registro, anio, m0, m1, salarioFn) {
-  const mesesConMonto=[];
-  let totalRemun=0;
   const mesesSem=m1-m0+1; // siempre 6
+  const por={}; Object.keys(CONCEPTOS).forEach(k=>por[k]={meses:0,total:0,regular:false,promedio:0});
   for(let m=m0;m<=m1;m++){
     const d=new Date(anio,m,1);
     const y=d.getFullYear(), mm=d.getMonth();
     const key=`${y}-${mm}`;
-    const filas=registro.filter(r=>getMesKeyFromFecha(r.fecha)===key);
     const sal=salarioFn(y,mm);
-    let mesRemun=0;
-    filas.forEach(r=>{ mesRemun+=calcRowBruto(r,sal).remun; });
-    if(mesRemun>0) mesesConMonto.push(key);
-    totalRemun+=mesRemun;
+    const mes={};
+    registro.filter(r=>getMesKeyFromFecha(r.fecha)===key).forEach(r=>{const k=tipoKeyDe(r);mes[k]=(mes[k]||0)+calcRowBruto(r,sal).remun;});
+    Object.entries(mes).forEach(([k,v])=>{if(v>0){por[k].meses++;por[k].total=r2(por[k].total+v);}});
   }
-  const esRegular=mesesConMonto.length>=3;
-  // Si es regular: promedio = suma de TODO el semestre (incl. meses en 0) / 6
-  const promedio=esRegular?r2(totalRemun/mesesSem):0;
-  return {esRegular,promedio,mesesConMonto:mesesConMonto.length,totalRemun:r2(totalRemun)};
+  let promedio=0,totalRemun=0,esRegular=false,maxMeses=0;
+  Object.values(por).forEach(c=>{maxMeses=Math.max(maxMeses,c.meses);if(c.meses>=3){c.regular=true;c.promedio=r2(c.total/mesesSem);promedio=r2(promedio+c.promedio);totalRemun=r2(totalRemun+c.total);esRegular=true;}});
+  return {esRegular,promedio,mesesConMonto:maxMeses,totalRemun,por};
+}
+// Texto: "Asist. 6/6 (computa) · HE 1/6 (no)"
+function regDet(reg){
+  const t=Object.entries(reg.por).filter(([k,c])=>c.meses>0).map(([k,c])=>`${CONCEPTOS[k]} ${c.meses}/6 ${c.regular?'(computa)':'(no)'}`);
+  return t.length?t.join(' · '):'sin conceptos variables';
+}
+function regDetHTML(reg){
+  const t=Object.entries(reg.por).filter(([k,c])=>c.meses>0).map(([k,c])=>`<span style="white-space:nowrap;color:${c.regular?'#1a6b3a':'#888'};font-weight:${c.regular?700:400}">${CONCEPTOS[k]} ${c.meses}/6</span>`);
+  return t.length?t.join(' · '):'<span style="color:#bbb">—</span>';
 }
 
 function calcGrat(anio,mes,salario,essaludPct,remuExtra) {
@@ -467,17 +539,26 @@ function calcCTSMayo(anio,salario,remuExtra,gratPercibida) {
 }
 
 function vhBase(s){return r2(s/30/8);}
+function setTarifaDef(v){user_acted=true;tarifaHEdef=parseFloat(v)||0;recalcular();}
 // Calcula el bruto de una fila del registro, separando lo "remunerativo" (afecto AFP/EsSalud)
 // de lo "liberalidad" (excluido de todo).
 // row.tipo: 'HE' | 'FERIADO' | 'ASISTENCIA' | 'BONO'
 // row.liberalidad: true/false (solo aplica a tipo 'BONO')
+// row.tarifa: (solo HE) S/ por hora de esa fila; vacio = tarifa pactada vigente.
+// HE: se paga max(tarifa x horas, calculo legal D.Leg. 854). Todo remunerativo.
 function calcRowBruto(row,sal){
   const vh=vhBase(sal);
   let remun=0; // monto afecto a AFP/EsSalud y elegible para regularidad
   let liber=0; // monto excluido de todo (liberalidad)
+  let legal=0, pactado=0, tarifa=0, bajoLegal=false;
 
   if(row.tipo==='HE'){
-    remun=r2(r2(vh*1.25*(row.h25||0))+r2(vh*1.35*(row.h35||0))+r2(vh*1.35*(row.hnoc||0)));
+    legal=r2(r2(vh*1.25*(row.h25||0))+r2(vh*1.35*(row.h35||0))+r2(vh*1.35*(row.hnoc||0)));
+    const horas=(row.h25||0)+(row.h35||0)+(row.hnoc||0);
+    tarifa=(row.tarifa!=null&&row.tarifa!=='')?Number(row.tarifa):tarifaHEdef;
+    pactado=r2(tarifa*horas);
+    bajoLegal=horas>0&&pactado<legal;
+    remun=Math.max(legal,pactado);
   } else if(row.tipo==='FERIADO'){
     remun=r2((sal/30)*2*(row.dias||0));
   } else if(row.tipo==='ASISTENCIA'){
@@ -490,10 +571,152 @@ function calcRowBruto(row,sal){
   }
 
   const total=r2(remun+liber);
-  return {remun,liber,total,sub:remun}; // 'sub' = compat: monto afecto (legal)
+  return {remun,liber,total,sub:remun,legal,pactado,tarifa,bajoLegal}; // 'sub' = compat: monto afecto (legal)
 }
+function isHEtype(r){return r&&r.tipo==='HE';}
 function getQ(f){return !f||parseInt(f.split('-')[2])>15?'Q2':'Q1';}
 function getMesKeyFromFecha(f){if(!f)return null;const p=f.split('-');return`${p[0]}-${parseInt(p[1])-1}`;}
+
+
+// ── Vacaciones ────────────────────────────────────────────────────────────────
+// vac: [{id, inicio:'YYYY-MM-DD', fin:'YYYY-MM-DD'}]. Dias calendario inclusive.
+// Imputacion FIFO por periodo de servicios: periodo n = año n de servicios
+// (01/06/2026-31/05/2027 = periodo 1). Si se goza antes de cumplir ese año = adelanto.
+let vac=[]; let vacId=1; let vacSelInicio=null;
+const VAC_DIAS=30;
+const FERIADOS_FIJOS=['01-01','03-30','05-01','06-07','06-29','07-23','07-28','07-29','08-06','08-30','10-08','11-01','12-08','12-09','12-25'];
+// Jueves y Viernes Santo
+const FERIADOS_MOVIL={2026:['04-02','04-03'],2027:['03-25','03-26'],2028:['04-13','04-14'],2029:['03-29','03-30'],2030:['04-18','04-19']};
+function esFeriado(y,m,d){const k=`${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;return FERIADOS_FIJOS.includes(k)||(FERIADOS_MOVIL[y]||[]).includes(k);}
+function isoD(dt){return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;}
+function parseD(s){const p=s.split('-');return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));}
+function fmtD(s){const p=s.split('-');return `${p[2]}/${p[1]}/${p[0]}`;}
+function diasEntre(a,b){return Math.round((parseD(b)-parseD(a))/86400000)+1;}
+function periodoInicio(n){return new Date(INGRESO.getFullYear()+n-1,INGRESO.getMonth(),INGRESO.getDate());}
+function periodoFin(n){const d=periodoInicio(n+1);d.setDate(d.getDate()-1);return d;}
+function periodoLabel(n){return `${isoD(periodoInicio(n)).split('-').reverse().join('/')}–${isoD(periodoFin(n)).split('-').reverse().join('/')}`;}
+
+// Calcula imputacion, acumulados, promedio de variables y pago adicional de cada registro
+function calcVac(){
+  const lista=[...vac].filter(v=>v.inicio&&v.fin&&v.fin>=v.inicio).sort((a,b)=>a.inicio.localeCompare(b.inicio));
+  const usados={}; // periodo -> dias usados
+  const hoy=isoD(new Date());
+  return lista.map(v=>{
+    const dias=diasEntre(v.inicio,v.fin);
+    let rest=dias,n=1; const imp=[];
+    while(rest>0&&n<50){const u=usados[n]||0;const disp=VAC_DIAS-u;if(disp>0){const t=Math.min(disp,rest);usados[n]=u+t;rest-=t;imp.push({n,dias:t,acum:usados[n],saldo:VAC_DIAS-usados[n],adelanto:parseD(v.inicio)<periodoInicio(n+1)});}n++;}
+    // Remuneracion vacacional: promedio de variables regulares de los 6 meses previos al inicio
+    const di=parseD(v.inicio);
+    const reg=analisisRegularidad(registro,di.getFullYear(),di.getMonth()-6,di.getMonth()-1,(y,mm)=>getSHparaMes(y,mm).monto);
+    const promedio=reg.promedio;
+    const adicional=r2(promedio*dias/30);
+    const estado=v.fin<hoy?'Gozada':(v.inicio<=hoy?'En curso':'Programada');
+    // dias por mes (para la boleta)
+    const porMes={};
+    for(let d=parseD(v.inicio);d<=parseD(v.fin);d.setDate(d.getDate()+1)){const k=`${d.getFullYear()}-${d.getMonth()}`;porMes[k]=(porMes[k]||0)+1;}
+    return {...v,dias,imp,promedio,mesesReg:reg.mesesConMonto,regTxt:regDetHTML(reg),adicional,estado,porMes,mesPago:`${di.getFullYear()}-${di.getMonth()}`,qPago:getQ(v.inicio)};
+  });
+}
+// Pago adicional de vacaciones por mes y quincena (remunerativo)
+function getVacAdicPorMes(){
+  const map={};
+  calcVac().forEach(v=>{if(v.adicional>0){const m=map[v.mesPago]||(map[v.mesPago]={q1:0,q2:0,dias:0});if(v.qPago==='Q1')m.q1=r2(m.q1+v.adicional);else m.q2=r2(m.q2+v.adicional);m.dias+=v.dias;}});
+  return map;
+}
+// Textos para la boleta del mes
+function vacTextoMes(mesKey){
+  return calcVac().filter(v=>v.porMes[mesKey]).map(v=>{
+    const ult=v.imp[v.imp.length-1]||{n:1,acum:0,saldo:VAC_DIAS,adelanto:false};
+    const perTxt=v.imp.map(i=>`${i.adelanto?'adelanto a cuenta del ':''}periodo ${periodoLabel(i.n)}`).join(' y ');
+    return `Vacaciones (${perTxt}): del ${fmtD(v.inicio)} al ${fmtD(v.fin)} · ${v.porMes[mesKey]} dias en el mes · gozados a la fecha: ${ult.acum} · saldo: ${ult.saldo} de ${VAC_DIAS}`.replace(/–/g,' al ').replace(/·/g,'-');
+  });
+}
+
+function addVac(inicio,fin){
+  user_acted=true;
+  if(fin<inicio){const t=inicio;inicio=fin;fin=t;}
+  const choque=vac.find(v=>!(fin<v.inicio||inicio>v.fin));
+  if(choque){document.getElementById('vac-hint').textContent=`Ese rango se cruza con las vacaciones del ${fmtD(choque.inicio)} al ${fmtD(choque.fin)}. Edita o borra ese registro.`;return;}
+  vac.push({id:vacId++,inicio,fin});
+  recalcular();
+}
+function updVac(id,campo,valor){user_acted=true;const v=vac.find(x=>x.id===id);if(!v||!valor)return;v[campo]=valor;if(v.fin<v.inicio){const t=v.inicio;v.inicio=v.fin;v.fin=t;}recalcular();}
+function delVac(id){user_acted=true;vac=vac.filter(v=>v.id!==id);recalcular();}
+function clickDia(iso){
+  const hint=document.getElementById('vac-hint');
+  const existente=vac.find(v=>iso>=v.inicio&&iso<=v.fin);
+  if(!vacSelInicio&&existente){
+    document.querySelectorAll('#vac-body tr').forEach(tr=>tr.classList.toggle('vac-hl',tr.dataset.id==String(existente.id)));
+    const row=document.querySelector(`#vac-body tr[data-id="${existente.id}"]`);if(row)row.scrollIntoView({behavior:'smooth',block:'center'});
+    hint.className='vac-hint';hint.textContent=`Vacaciones del ${fmtD(existente.inicio)} al ${fmtD(existente.fin)}: edita las fechas o borra el registro en la tabla de abajo.`;
+    return;
+  }
+  if(!vacSelInicio){vacSelInicio=iso;hint.className='vac-hint active';hint.textContent=`Inicio: ${fmtD(iso)}. Ahora haz clic en el dia de fin (o en el mismo dia para 1 dia). Clic fuera del calendario no cancela; usa Esc para cancelar.`;renderVac();return;}
+  const ini=vacSelInicio;vacSelInicio=null;hint.className='vac-hint';
+  hint.textContent='Haz clic en el dia de inicio y luego en el dia de fin para registrar vacaciones.';
+  addVac(ini,iso);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vacSelInicio){vacSelInicio=null;const h=document.getElementById('vac-hint');h.className='vac-hint';h.textContent='Seleccion cancelada. Haz clic en el dia de inicio y luego en el dia de fin.';renderVac();}});
+
+function renderVac(){
+  const sel=document.getElementById('vac-per');
+  const datos=calcVac();
+  // periodos: desde 1 hasta el ultimo con registros + 1 (min 3)
+  const maxN=Math.max(3,...datos.flatMap(v=>v.imp.map(i=>i.n+1)));
+  const prev=sel.value;
+  sel.innerHTML=Array.from({length:maxN},(_,i)=>`<option value="${i+1}">Periodo ${i+1}: ${MESES_ES[INGRESO.getMonth()].slice(0,3).toLowerCase()} ${INGRESO.getFullYear()+i} – ${MESES_ES[(INGRESO.getMonth()+11)%12].slice(0,3).toLowerCase()} ${INGRESO.getFullYear()+i+1}</option>`).join('');
+  if(prev&&parseInt(prev)<=maxN) sel.value=prev;
+  else { // por defecto: periodo que contiene hoy
+    const hoy=new Date();let n=1;while(n<maxN&&hoy>periodoFin(n))n++;sel.value=String(n);
+  }
+  const n=parseInt(sel.value);
+  // calendario de 12 meses del periodo seleccionado
+  const ini=periodoInicio(n);
+  const enVac=iso=>vac.some(v=>iso>=v.inicio&&iso<=v.fin);
+  let h='';
+  for(let k=0;k<12;k++){
+    const y=new Date(ini.getFullYear(),ini.getMonth()+k,1).getFullYear(), m=new Date(ini.getFullYear(),ini.getMonth()+k,1).getMonth();
+    const off=(new Date(y,m,1).getDay()+6)%7, nd=new Date(y,m+1,0).getDate();
+    h+=`<div class="vmes"><div class="vmes-h">${MESES_ES[m]} ${y}</div><div class="vmes-g">`+['L','M','M','J','V','S','D'].map(x=>`<div class="vdow">${x}</div>`).join('');
+    for(let i=0;i<off;i++)h+='<div></div>';
+    for(let d=1;d<=nd;d++){
+      const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow=(off+d-1)%7;
+      const cls=['vday'];
+      if(dow>=5)cls.push('we'); if(esFeriado(y,m,d))cls.push('fe'); if(enVac(iso))cls.push('vc'); if(vacSelInicio===iso)cls.push('sel');
+      h+=`<div class="${cls.join(' ')}" onclick="clickDia('${iso}')" title="${fmtD(iso)}${esFeriado(y,m,d)?' · feriado':''}">${d}</div>`;
+    }
+    h+='</div></div>';
+  }
+  document.getElementById('vac-cal').innerHTML=h;
+  // pills del periodo
+  const usados=datos.flatMap(v=>v.imp).filter(i=>i.n===n).reduce((a,i)=>a+i.dias,0);
+  const adelantados=datos.flatMap(v=>v.imp).filter(i=>i.n===n&&i.adelanto).reduce((a,i)=>a+i.dias,0);
+  const record=new Date()>=periodoInicio(n+1);
+  document.getElementById('vac-pills').innerHTML=[
+    {l:`Periodo ${n}`,v:periodoLabel(n),f:record?'Record cumplido':`Record se cumple el ${isoD(periodoFin(n)).split('-').reverse().join('/')}`,c:''},
+    {l:'Dias tomados',v:`${usados}`,f:adelantados?`${adelantados} como adelanto`:'',c:''},
+    {l:'Saldo',v:`${VAC_DIAS-usados} de ${VAC_DIAS}`,f:'dias calendario',c:'highlight'},
+  ].map(p=>`<div class="pill ${p.c}"><div class="pill-label">${p.l}</div><div class="pill-value" style="font-size:1rem">${p.v}</div>${p.f?`<div class="pill-formula">${p.f}</div>`:''}</div>`).join('');
+  // tabla (todos los registros)
+  const tb=document.getElementById('vac-body');
+  if(!datos.length){tb.innerHTML=`<tr><td colspan="8" class="empty-reg">Sin vacaciones registradas. Selecciona inicio y fin en el calendario.</td></tr>`;return;}
+  tb.innerHTML=datos.map(v=>{
+    const imp=v.imp.map(i=>`Periodo ${i.n}${i.adelanto?' (adelanto)':''}${v.imp.length>1?': '+i.dias+' d':''}`).join('<br>');
+    const ult=v.imp[v.imp.length-1];
+    const estCol=v.estado==='Gozada'?'#2e7d32':v.estado==='En curso'?'#e65100':'#1565c0';
+    return `<tr data-id="${v.id}">
+      <td class="left"><input class="ri dt" type="date" value="${v.inicio}" onchange="updVac(${v.id},'inicio',this.value)"></td>
+      <td class="left"><input class="ri dt" type="date" value="${v.fin}" onchange="updVac(${v.id},'fin',this.value)"></td>
+      <td style="font-weight:700">${v.dias}</td>
+      <td class="left">${imp}<div style="font-size:0.6rem;color:#999">gozados ${ult?ult.acum:0} · saldo ${ult?ult.saldo:VAC_DIAS}</div></td>
+      <td>S/ ${fmt(v.promedio)}<div style="font-size:0.6rem;color:#999">${v.regTxt} <span style="color:#bbb">(min. 3/6)</span></div></td>
+      <td style="font-weight:700">S/ ${fmt(v.adicional)}${v.adicional>0?`<div style="font-size:0.6rem;color:#999">boleta ${MESES_ES[parseInt(v.mesPago.split('-')[1])].toLowerCase()} · ${v.qPago}</div>`:''}</td>
+      <td><span style="font-size:0.68rem;font-weight:700;color:${estCol}">${v.estado}</span></td>
+      <td><button class="del-btn" onclick="delVac(${v.id})" title="Borrar registro">✕</button></td>
+    </tr>`;
+  }).join('');
+}
 
 // ── Registro ─────────────────────────────────────────────────────────────────
 let registro=[]; let estadoPagos={}; window._rowData={}; let regId=1;
@@ -527,7 +750,8 @@ function addReg(tipo){
     h25:tipo==='HE'?1:0,h35:0,hnoc:0,
     dias:tipo==='FERIADO'?1:0,
     monto:(tipo==='ASISTENCIA'||tipo==='BONO')?100:0,
-    liberalidad:tipo==='BONO'?true:false
+    liberalidad:tipo==='BONO'?true:false,
+    tarifa:tipo==='HE'?tarifaHEdef:null
   });
   updateFilter();
   const nk=getMesKeyFromFecha(df);
@@ -540,6 +764,7 @@ function updReg(id,campo,valor){
   const r=registro.find(r=>r.id===id);if(!r)return;
   if(campo==='fecha') r.fecha=valor;
   else if(campo==='liberalidad') r.liberalidad=!!valor;
+  else if(campo==='tarifa') r.tarifa=(valor===''||valor==null)?null:(parseFloat(valor)||0);
   else{let v=parseFloat(valor)||0;if(campo==='h25')v=Math.min(v,2);r[campo]=v;}
   renderRegistro();recalcular();
 }
@@ -550,14 +775,15 @@ function renderRegistro(){
   tbody.innerHTML='';
   const filas=fv==='ALL'?registro:registro.filter(r=>getMesKeyFromFecha(r.fecha)===fv);
   if(!filas.length){
-    tbody.innerHTML=`<tr><td colspan="11" class="empty-reg">Sin registros. Usa los botones de arriba.</td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="12" class="empty-reg">Sin registros. Usa los botones de arriba.</td></tr>`;
     document.getElementById('reg-foot').innerHTML='';return;
   }
   let tot=0;
   filas.forEach(r=>{
     const sal=getSHparaMes(parseInt(r.fecha.split('-')[0]),parseInt(r.fecha.split('-')[1])-1).monto;
-    const{remun,liber,total}=calcRowBruto(r,sal);
+    const{remun,liber,total,legal,tarifa,bajoLegal}=calcRowBruto(r,sal);
     tot=r2(tot+total);
+    const tieneTarifaFila=isHEtype(r)&&r.tarifa!=null&&r.tarifa!=='';
     const q=getQ(r.fecha);
     const isHE=r.tipo==='HE', isFer=r.tipo==='FERIADO', isAsis=r.tipo==='ASISTENCIA', isBono=r.tipo==='BONO';
     let tipoLabel='';
@@ -574,17 +800,18 @@ function renderRegistro(){
       <td><input class="ri hrs" type="number" min="0" max="${isHE?2:0}" step="0.5" value="${r.h25||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'h25',this.value)"></td>
       <td><input class="ri hrs" type="number" min="0" step="0.5" value="${r.h35||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'h35',this.value)"></td>
       <td><input class="ri hrs" type="number" min="0" step="0.5" value="${r.hnoc||0}" ${!isHE?dis:''} onchange="updReg(${r.id},'hnoc',this.value)"></td>
+      <td>${isHE?`<input class="ri add" type="number" min="0" step="0.5" value="${tieneTarifaFila?r.tarifa:''}" placeholder="${fmt(tarifa)}" style="${bajoLegal?'border-color:#c62828;background:#ffebee;color:#c62828;font-weight:700':(remun>legal?'border-color:#1d4f8f;background:#e8f0fb;color:#123a6b;font-weight:700':'')}" onchange="updReg(${r.id},'tarifa',this.value)" title="${bajoLegal?'Tarifa bajo el minimo legal: se paga el legal (S/ '+fmt(legal)+')':'S/ '+fmt(tarifa)+' x hora · minimo legal S/ '+fmt(legal)}">`:`<input class="ri add" type="number" value="" ${dis}>`}</td>
       <td><input class="ri hrs" type="number" min="0" step="1" value="${r.dias||0}" ${!isFer?dis:''} onchange="updReg(${r.id},'dias',this.value)"></td>
       <td><input class="ri add" type="number" min="0" step="1" value="${r.monto||0}" ${(!isAsis&&!isBono)?dis:''} onchange="updReg(${r.id},'monto',this.value)"></td>
       <td>${isBono?`<input type="checkbox" class="lib-toggle" ${r.liberalidad?'checked':''} onchange="updReg(${r.id},'liberalidad',this.checked)" title="Si esta marcado: NO AFP, NO EsSalud, NO computa grati/CTS">`:'<span style="color:#ddd">—</span>'}</td>
-      <td style="font-weight:700">S/ ${fmt(remun)}</td>
+      <td style="font-weight:700;${bajoLegal?'color:#c62828':''}" title="${isHE?(bajoLegal?'Se paga el minimo legal':'Minimo legal S/ '+fmt(legal)):''}">S/ ${fmt(remun)}</td>
       <td style="font-weight:800;color:#1a1a2e">S/ ${fmt(total)}${liber>0?` <span style="font-size:0.6rem;color:#aaa">(${fmt(liber)} liber.)</span>`:''}</td>
       <td><span class="qb ${q.toLowerCase()}">${q}</span></td>
       <td><button class="del-btn" onclick="delReg(${r.id})">✕</button></td>
     `;
     tbody.appendChild(tr);
   });
-  document.getElementById('reg-foot').innerHTML=`<tr><td class="left" colspan="8">Total</td><td colspan="2">S/ ${fmt(tot)}</td><td colspan="2"></td></tr>`;
+  document.getElementById('reg-foot').innerHTML=`<tr><td class="left" colspan="9">Total</td><td colspan="2">S/ ${fmt(tot)}</td><td colspan="2"></td></tr>`;
 }
 
 function getHEporMes(anio){
@@ -620,7 +847,8 @@ function renderHERates(sal){
     ['H3+ (+35%)',fmt(r2(vh*1.35)),'desde la 3ra'],
     ['Nocturna (+35%)',fmt(r2(vh*1.35)),'10pm-6am, acum.'],
     ['Feriado (+200%)',fmt(r2(sal/30*2)),'2 dias adicionales'],
-  ].map(([l,v,s])=>`<div class="he-rate-pill"><div class="lbl">${l}</div><div class="val">S/ ${v}</div><div class="sub">${s}</div></div>`).join('');
+  ].map(([l,v,s])=>`<div class="he-rate-pill"><div class="lbl">${l}</div><div class="val">S/ ${v}</div><div class="sub">${s}</div></div>`).join('')
+  +`<div class="he-rate-pill" style="background:#e8f0fb;border-color:#90b4e6"><div class="lbl" style="color:#1d4f8f">Tarifa pactada por defecto</div><div class="val" style="color:#123a6b">S/ <input type="number" min="0" step="0.5" value="${tarifaHEdef}" onchange="setTarifaDef(this.value)" style="width:62px;font:inherit;color:inherit;border:1px solid #90b4e6;border-radius:5px;padding:0 4px;background:#fff"></div><div class="sub" style="color:#1d4f8f">por hora · se precarga en cada fila nueva</div></div>`;
 }
 
 function renderResumenHE(anio,heMap){
@@ -644,7 +872,7 @@ function renderResumenHE(anio,heMap){
       const afpHE=r2((q1leg+q2leg)*afpT);
       const nq1=r2(d.q1-r2(q1leg*afpT)),nq2=r2(d.q2-r2(q2leg*afpT)),neto=r2(nq1+nq2);
       tQ1+=d.q1;tQ2+=d.q2;tB+=bruto;tA+=afpHE;tN1+=nq1;tN2+=nq2;tN+=neto;
-      const regLabel=reg.esRegular?'<span style="color:#1a6b3a;font-weight:700">Si (computa)</span>':'<span style="color:#888">No</span>';
+      const regLabel=regDetHTML(reg);
       tr.innerHTML=`<td>${MESES_ES[m]}</td><td>S/ ${fmt(sh.monto)}</td><td>S/ ${fmt(d.q1)}</td><td>S/ ${fmt(d.q2)}</td><td style="font-weight:700">S/ ${fmt(bruto)}</td><td style="color:#c0392b">S/ ${fmt(afpHE)}</td><td style="color:#1a6b3a">S/ ${fmt(nq1)}</td><td style="color:#1a6b3a">S/ ${fmt(nq2)}</td><td style="font-weight:800;color:#1a1a2e">S/ ${fmt(neto)}</td><td>${regLabel}</td>`;
     }
     tbody.appendChild(tr);
@@ -661,6 +889,7 @@ function recalcular(){
   const anio=parseInt(document.getElementById('anio').value);
   const meses=getMeses(anio);
   const heMap=getHEporMes(anio);
+  const vacMap=getVacAdicPorMes();
   const shAct=getSHactual();
 
   // Pills con sueldo actual
@@ -720,13 +949,16 @@ function recalcular(){
     const heBruto=r2(heQ1+heQ2);
     const heQ1leg=heMap[mesKey]?heMap[mesKey].q1leg:0;
     const heQ2leg=heMap[mesKey]?heMap[mesKey].q2leg:0;
-    const heLegTotal=r2(heQ1leg+heQ2leg);
+    // Remuneracion vacacional adicional (promedio de variables regulares x dias/30): remunerativa
+    const vA=vacMap[mesKey]||{q1:0,q2:0,dias:0};
+    const vacAdic=r2(vA.q1+vA.q2);
+    const heLegTotal=r2(heQ1leg+heQ2leg+vacAdic);
     // EsSalud 9% sobre sueldo + conceptos remunerativos del mes (HE/feriados/asistencia/bono no-liberalidad)
     // NO incluye liberalidad
     const essM=r2((sh.monto+heLegTotal)*p(sh.essalud));
     // AFP sobre HE/feriados/asistencia/bono-no-liberalidad solamente (heLeg), no sobre liberalidad
-    const hN1=r2(heQ1-r2(heQ1leg*afpT));
-    const hN2=r2(heQ2-r2(heQ2leg*afpT));
+    const hN1=r2(heQ1-r2(heQ1leg*afpT)+vA.q1-r2(vA.q1*afpT));
+    const hN2=r2(heQ2-r2(heQ2leg*afpT)+vA.q2-r2(vA.q2*afpT));
 
     let neto1=r2(n15+hN1), neto2=r2(n15+hN2);
     let tags1='',tags2='';
@@ -736,12 +968,15 @@ function recalcular(){
     if(ctsMayoV&&ctsMayoV.total>0){neto1=r2(neto1+ctsMayoV.total);  tags1+=`<span class="amount-tag"><span class="tag tag-cts">+CTS may</span></span>`;}
     if(heQ1>0) tags1+=`<span class="amount-tag"><span class="tag tag-he">+HE/Fer.</span></span>`;
     if(heQ2>0) tags2+=`<span class="amount-tag"><span class="tag tag-he">+HE/Fer.</span></span>`;
+    if(vA.q1>0) tags1+=`<span class="amount-tag"><span class="tag tag-cts">+Rem.vac.</span></span>`;
+    if(vA.q2>0) tags2+=`<span class="amount-tag"><span class="tag tag-cts">+Rem.vac.</span></span>`;
+    const vacTxt=vacTextoMes(mesKey);
 
     const afpMes     = r2(afpM+r2(heLegTotal*afpT));
     const ctsNum     = ctsV     ? ctsV.total     : 0;
     const ctsMayoNum = ctsMayoV ? ctsMayoV.total : 0;
     const subtotal   = r2(neto1+neto2);
-    const desembolso = r2(sh.monto+heBruto+(gFP?gFP.total:0)+(gNav?gNav.total:0)+ctsNum+ctsMayoNum+essM);
+    const desembolso = r2(sh.monto+heBruto+vacAdic+(gFP?gFP.total:0)+(gNav?gNav.total:0)+ctsNum+ctsMayoNum+essM);
 
     totAfp+=afpMes;totEss+=essM;totSub+=subtotal;totDes+=desembolso;
 
@@ -756,10 +991,12 @@ function recalcular(){
       q1ASIS:(heMap[mesKey]?heMap[mesKey].q1ASIS:0), q2ASIS:(heMap[mesKey]?heMap[mesKey].q2ASIS:0),
       q1BONO:(heMap[mesKey]?heMap[mesKey].q1BONO:0), q2BONO:(heMap[mesKey]?heMap[mesKey].q2BONO:0),
       gratFP:gFP,gratNav:gNav,cts:ctsV,ctsMayo:ctsMayoV,
+      vacAdic,vacTxt,heLegTotal,
       subtotal,desembolso
     };
 
-    const badge=sh.monto!==shAct.monto?`<div class="salary-badge">S/ ${fmt(sh.monto)} · ${sh.afpNombre}</div>`:'';
+    const badge=(sh.monto!==shAct.monto?`<div class="salary-badge">S/ ${fmt(sh.monto)} · ${sh.afpNombre}</div>`:'')
+      +(vacTxt.length?`<div class="salary-badge" style="color:#2e7d32">Vacaciones: ${calcVac().filter(v=>v.porMes[mesKey]).map(v=>v.porMes[mesKey]+' d').join(' + ')}</div>`:'');
     const p1=!!estadoPagos[id1],p2=!!estadoPagos[id2];
     const tr=document.createElement('tr');
     tr.innerHTML=`
@@ -822,8 +1059,8 @@ function recalcular(){
       <span class="f">Base = S/${fmt(r2(sh6.monto+(gFPreal.remuExtra||0)))} x ${gFPreal.meses}/6 meses trabajados = S/${fmt(gFPreal.base)}</span><br>
       <span class="f">Bon. ext. EsSalud = S/${fmt(gFPreal.base)} x ${(p(sh6.essalud)*100).toFixed(1)}% = S/${fmt(gFPreal.bon)}</span><br>
       <span class="f">Total grat. = S/${fmt(gFPreal.base)} + S/${fmt(gFPreal.bon)} = <strong>S/${fmt(gFPreal.total)}</strong></span><br>
-      ${regFP.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida (Ley 27735 Art.3):</strong> conceptos variables remunerativos (HE/feriados/asistencia/bonos no-liberalidad) percibidos en <strong>${regFP.mesesConMonto} de 6 meses</strong> del semestre ene-jun (suficiente con 3+). Se suman los montos de TODO el semestre (incl. meses en S/0) = S/${fmt(regFP.totalRemun)}, y se dividen entre 6 → promedio S/${fmt(regFP.promedio)}/mes, incorporado a la base.</div>`
-      :`<div class="ref-computable">Conceptos variables remunerativos presentes en <strong>${regFP.mesesConMonto} de 6 meses</strong> del semestre ene-jun (se requieren 3+) — <strong>NO computan</strong> en la base de gratificacion. Ley 27735 Art.3.</div>`}
+      ${regFP.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida (Ley 27735 Art.3):</strong> conceptos variables remunerativos (HE/feriados/asistencia/bonos no-liberalidad) percibidos en <strong>${regDet(regFP)}</strong> (meses con monto de 6) del semestre ene-jun (suficiente con 3+). Se suman los montos de TODO el semestre (incl. meses en S/0) = S/${fmt(regFP.totalRemun)}, y se dividen entre 6 → promedio S/${fmt(regFP.promedio)}/mes, incorporado a la base.</div>`
+      :`<div class="ref-computable">Conceptos variables remunerativos presentes en <strong>${regDet(regFP)}</strong> (meses con monto de 6) del semestre ene-jun (se requieren 3+) — <strong>NO computan</strong> en la base de gratificacion. Ley 27735 Art.3.</div>`}
       <span class="nota-ley">No sujeta a AFP ni EsSalud. La bon. ext. reemplaza el aporte EsSalud del empleador ese mes.</span></div>`;
   }
 
@@ -835,8 +1072,8 @@ function recalcular(){
       <span class="f">+ 1/6 grat. julio percibida = S/${fmt(ctsReal.grat)} / 6 = S/${fmt(ctsReal.sextoGrat)} <span style="color:#888">(sin bon. ext. 9%; DS 001-97-TR Art.18)</span></span><br>
       <span class="f">Rem. computable = S/${fmt(sh10.monto+(ctsReal.remuExtra||0))} + S/${fmt(ctsReal.sextoGrat)} = S/${fmt(ctsReal.remuComp)}</span><br>
       <span class="f">CTS = S/${fmt(ctsReal.remuComp)} / 12 x ${ctsReal.meses} meses trabajados = <strong>S/${fmt(ctsReal.total)}</strong></span><br>
-      ${regCTS.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (suficiente con 3+). Suma del periodo S/${fmt(regCTS.totalRemun)} ÷ 6 → promedio S/${fmt(regCTS.promedio)}/mes incorporado a la base. DS 001-97-TR Art.9.</div>`
-      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regCTS.mesesConMonto} de 6 meses</strong> may-oct (se requieren 3+) — <strong>NO computan</strong> en CTS.</div>`}
+      ${regCTS.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regDet(regCTS)}</strong> (meses con monto de 6) may-oct (suficiente con 3+). Suma del periodo S/${fmt(regCTS.totalRemun)} ÷ 6 → promedio S/${fmt(regCTS.promedio)}/mes incorporado a la base. DS 001-97-TR Art.9.</div>`
+      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regDet(regCTS)}</strong> (meses con monto de 6) may-oct (se requieren 3+) — <strong>NO computan</strong> en CTS.</div>`}
       <span class="nota-ley">Depositar en cuenta CTS de Aurora (no BCP). No sujeta a AFP ni EsSalud.</span></div>`;
   }
 
@@ -848,8 +1085,8 @@ function recalcular(){
       <span class="f">Base = S/${fmt(r2(sh11.monto+(gNavReal.remuExtra||0)))} x ${gNavReal.meses}/6 meses trabajados = S/${fmt(gNavReal.base)}</span><br>
       <span class="f">Bon. ext. EsSalud = S/${fmt(gNavReal.base)} x ${(p(sh11.essalud)*100).toFixed(1)}% = S/${fmt(gNavReal.bon)}</span><br>
       <span class="f">Total grat. = S/${fmt(gNavReal.base)} + S/${fmt(gNavReal.bon)} = <strong>S/${fmt(gNavReal.total)}</strong></span>
-      ${regNav.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regNav.mesesConMonto} de 6 meses</strong> jul-dic (suficiente con 3+). Suma S/${fmt(regNav.totalRemun)} ÷ 6 → promedio S/${fmt(regNav.promedio)}/mes incorporado a la base.</div>`
-      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regNav.mesesConMonto} de 6 meses</strong> jul-dic (se requieren 3+) — <strong>NO computan</strong> en grati Navidad.</div>`}
+      ${regNav.esRegular?`<div class="ref-computable"><strong>Regularidad cumplida:</strong> conceptos variables presentes en <strong>${regDet(regNav)}</strong> (meses con monto de 6) jul-dic (suficiente con 3+). Suma S/${fmt(regNav.totalRemun)} ÷ 6 → promedio S/${fmt(regNav.promedio)}/mes incorporado a la base.</div>`
+      :`<div class="ref-computable">Conceptos variables presentes en <strong>${regDet(regNav)}</strong> (meses con monto de 6) jul-dic (se requieren 3+) — <strong>NO computan</strong> en grati Navidad.</div>`}
       </div>`;
   }
 
@@ -883,6 +1120,7 @@ function recalcular(){
   renderHERates(shAct.monto);
   renderRegistro();
   renderResumenHE(anio,heMap);
+  renderVac();
 
   saveData();
 }
@@ -929,8 +1167,8 @@ function generarBoleta(mesKey){
   const b15=r2f(d.sh.monto/2);
   rowM('A. Remuneracion 1a quincena (dias 1-15)',b15);
   rowM('B. Remuneracion 2a quincena (dias 16-fin)',b15);
-  if(d.q1HE>0)   rowM('C. Horas extras Q1 (calculo legal)',d.q1HE,false,'#fff8f0','#8b4513');
-  if(d.q2HE>0)   rowM('C. Horas extras Q2 (calculo legal)',d.q2HE,false,'#fff8f0','#8b4513');
+  if(d.q1HE>0)   rowM('C. Horas extras Q1 (tarifa pactada, min. legal)',d.q1HE,false,'#fff8f0','#8b4513');
+  if(d.q2HE>0)   rowM('C. Horas extras Q2 (tarifa pactada, min. legal)',d.q2HE,false,'#fff8f0','#8b4513');
   if(d.q1FER>0)  rowM('C. Feriados trabajados Q1 (calculo legal)',d.q1FER,false,'#f3e8ff','#6a1b9a');
   if(d.q2FER>0)  rowM('C. Feriados trabajados Q2 (calculo legal)',d.q2FER,false,'#f3e8ff','#6a1b9a');
   if(d.q1ASIS>0) rowM('C. Bono asistencia perfecta Q1',d.q1ASIS,false,'#e0f7f2','#00695c');
@@ -939,14 +1177,15 @@ function generarBoleta(mesKey){
   if(d.q2BONO>0) rowM('C. Bono puntual (remunerativo) Q2',d.q2BONO,false,'#efebe9','#5d4037');
   if(d.heQ1adic>0) rowM('C2. Bono puntual (liberalidad, sin AFP/EsSalud) Q1',d.heQ1adic,false,'#f0f4ff','#1a4b8a');
   if(d.heQ2adic>0) rowM('C2. Bono puntual (liberalidad, sin AFP/EsSalud) Q2',d.heQ2adic,false,'#f0f4ff','#1a4b8a');
+  if(d.vacAdic>0) rowM('C. Remun. vacacional: promedio variables regulares',d.vacAdic,false,'#e8f5e9','#1b5e20');
   if(d.gratFP)  rowM(`D. Grat. FP: S/${fN(d.gratFP.base)}x${d.gratFP.meses}/6 + S/${fN(d.gratFP.bon)} bon.ext.`,d.gratFP.total,false,'#f0fff4','#1a6b3a');
   if(d.gratNav) rowM(`D. Grat. Nav.: S/${fN(d.gratNav.base)}x${d.gratNav.meses}/6 + S/${fN(d.gratNav.bon)} bon.ext.`,d.gratNav.total,false,'#f0fff4','#1a6b3a');
-  const totalIng=r2f(d.sh.monto+d.heBruto+(d.gratFP?d.gratFP.total:0)+(d.gratNav?d.gratNav.total:0));
+  const totalIng=r2f(d.sh.monto+d.heBruto+(d.vacAdic||0)+(d.gratFP?d.gratFP.total:0)+(d.gratNav?d.gratNav.total:0));
   rowM('TOTAL INGRESOS',totalIng,true,'#f8f8fb');y+=3;
   t('DEDUCCIONES (descuentos a la trabajadora)',M+3,y+4,{bold:true,size:7.5,color:'#888'});y+=6;
-  rowM(`Aporte AFP (${d.sh.aporte}%)`,r2f((d.sh.monto+d.heBruto)*p(d.sh.aporte)));
-  rowM(`Comision flujo AFP (${d.sh.flujo}%)`,r2f((d.sh.monto+d.heBruto)*p(d.sh.flujo)));
-  rowM(`Prima seguro AFP (${d.sh.seguro}%)`,r2f((d.sh.monto+d.heBruto)*p(d.sh.seguro)));
+  rowM(`Aporte AFP (${d.sh.aporte}%)`,r2f((d.sh.monto+d.heLegTotal)*p(d.sh.aporte)));
+  rowM(`Comision flujo AFP (${d.sh.flujo}%)`,r2f((d.sh.monto+d.heLegTotal)*p(d.sh.flujo)));
+  rowM(`Prima seguro AFP (${d.sh.seguro}%)`,r2f((d.sh.monto+d.heLegTotal)*p(d.sh.seguro)));
   rowM('TOTAL DEDUCCIONES',d.afpMensual,true,'#fff3f3');y+=3;
   t('APORTES DEL EMPLEADOR',M+3,y+4,{bold:true,size:7.5,color:'#888'});y+=6;
   rowM(`EsSalud (${d.sh.essalud}%)`,d.essaludMensual);y+=3;
@@ -965,7 +1204,12 @@ function generarBoleta(mesKey){
   fr(M,y,C,10,'#1a1a2e');
   t('NETO A PAGAR (transferir a Aurora - BCP)',M+5,y+6.5,{bold:true,size:9.5,color:'#fff'});
   t(`S/ ${fN(r2f(d.neto1+d.neto2))}`,W-M-4,y+6.5,{bold:true,size:12,color:'#fff',align:'right'});
-  y+=13;t(`Q1 dia 15: S/${fN(d.neto1)}     Q2 fin mes: S/${fN(d.neto2)}`,M,y,{size:7.5,color:'#aaa'});y+=14;
+  y+=13;t(`Q1 dia 15: S/${fN(d.neto1)}     Q2 fin mes: S/${fN(d.neto2)}`,M,y,{size:7.5,color:'#aaa'});y+=6;
+  if(d.vacTxt&&d.vacTxt.length){
+    d.vacTxt.forEach(tx=>{doc.setFontSize(6.8);doc.setFont('helvetica','normal');doc.setTextColor('#555555');
+      const ls=doc.splitTextToSize(tx,C);doc.text(ls,M,y+2);y+=ls.length*3.2+1;});
+  }
+  y+=8;
   hl(M,y,M+65,'#555');hl(W-M-65,y,W-M,'#555');y+=4;
   t('Persona empleadora',M+8,y,{size:7.5,color:'#555'});
   t('Persona trabajadora del hogar',W-M-62,y,{size:7.5,color:'#555'});y+=5;
@@ -991,8 +1235,12 @@ function saveData(){
   if(ind) ind.textContent='Guardando...';
   saveTimeout=setTimeout(()=>{
     try{
-      const payload = JSON.stringify({ SH, SHid, registro, regId, estadoPagos });
+      // Compacta: omite campos en 0/false/null (el codigo los trata como 0 por defecto) y pagos no marcados
+      const regC = registro.map(r=>{const o={};Object.entries(r).forEach(([k,v])=>{if(v!==0&&v!==false&&v!==null&&v!==''&&v!==undefined)o[k]=v;});return o;});
+      const pagC = {}; Object.entries(estadoPagos).forEach(([k,v])=>{if(v)pagC[k]=true;});
+      const payload = JSON.stringify({ SH, SHid, registro:regC, regId, estadoPagos:pagC, vac, vacId, tarifaHEdef });
       const url = API_URL + '?action=save&data=' + encodeURIComponent(payload) + '&_=' + Date.now();
+      if(url.length>7500){ if(ind) ind.innerHTML='<span style="color:#ffb300">Aviso: datos cerca del limite de guardado</span>'; console.warn('URL de guardado larga:',url.length); }
       const s=document.createElement('script');
       s.src=url;
       s.onload=()=>{ s.remove(); if(ind){ind.textContent='Guardado ✓'; setTimeout(()=>{if(ind.textContent==='Guardado ✓')ind.textContent='';},1500);} };
@@ -1016,6 +1264,9 @@ async function loadData(){
     if(data.registro) registro = data.registro;
     if(data.regId) regId = data.regId;
     if(data.estadoPagos) estadoPagos = data.estadoPagos;
+    if(data.vac) vac = data.vac;
+    if(data.vacId) vacId = data.vacId;
+    if(data.tarifaHEdef!=null) tarifaHEdef = data.tarifaHEdef;
     SH_loaded = true; // datos reales de la Sheet cargados correctamente
     if(ind){ ind.textContent='Datos cargados ✓'; setTimeout(()=>{if(ind.textContent==='Datos cargados ✓')ind.textContent='';},1500); }
   }catch(e){
